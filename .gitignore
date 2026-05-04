@@ -1,0 +1,31 @@
+# Secrets
+.env
+
+# Large data files — stored on HF Hub instead
+embeddings.parquet
+bm25_cache.pkl
+prebuilt_indices/
+
+# Local vector DB (rebuilt via ingest.py)
+chroma_db/
+
+# Raw newsletter content (not code)
+lennys-newsletterpodcastdata-all/
+natesnewsletter.substack.com/
+www.news.aakashg.com/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Chat sessions (user data, not code)
+chat_sessions/
