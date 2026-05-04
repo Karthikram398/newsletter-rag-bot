@@ -15,7 +15,7 @@ from huggingface_hub import HfApi
 load_dotenv()
 
 HF_TOKEN = os.getenv("HUGGINGFACE_TOKEN")
-HF_DATASET_REPO = "kram398/newsletter-rag-data"
+HF_DATASET_REPO = os.getenv("HF_DATASET_REPO", "your-hf-username/newsletter-rag-data")
 BM25_CACHE_PATH = "./bm25_cache.pkl"
 PARQUET_PATH = "./embeddings.parquet"
 EMBED_MODEL_NAME = "BAAI/bge-small-en-v1.5"

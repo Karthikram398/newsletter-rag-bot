@@ -4,15 +4,19 @@ Run once; HF Space will download these on cold start (~45s) instead of
 building from parquet (~3 min).
 """
 
+import os
 import pickle
 import numpy as np
 import faiss
 import pandas as pd
 from pathlib import Path
+from dotenv import load_dotenv
 from huggingface_hub import HfApi
 
-HF_TOKEN = "YOUR_HF_TOKEN_HERE"
-DATASET_REPO = "kram398/newsletter-rag-data"
+load_dotenv()
+
+HF_TOKEN = os.getenv("HUGGINGFACE_TOKEN")
+DATASET_REPO = os.getenv("HF_DATASET_REPO", "your-hf-username/newsletter-rag-data")
 
 OUT = Path("prebuilt_indices")
 OUT.mkdir(exist_ok=True)

@@ -29,7 +29,7 @@ FAISS_INDEX_PATH = str(DATA_ROOT / "faiss.index")
 BM25_CACHE_PATH  = str(DATA_ROOT / "bm25_cache.pkl")
 META_CACHE_PATH  = str(DATA_ROOT / "metadata.pkl")
 CHROMA_DB_PATH   = os.getenv("CHROMA_DB_PATH", "./chroma_db")
-HF_DATASET_REPO  = os.getenv("HF_DATASET_REPO", "kram398/newsletter-rag-data")
+HF_DATASET_REPO  = os.getenv("HF_DATASET_REPO", "your-hf-username/newsletter-rag-data")
 
 EMBED_MODEL    = "BAAI/bge-small-en-v1.5"
 RERANK_MODEL   = "cross-encoder/ms-marco-MiniLM-L-6-v2"
