@@ -24,6 +24,20 @@ load_dotenv()
 IS_HF_SPACE = bool(os.getenv("SPACE_ID"))
 DATA_ROOT = Path("/data" if IS_HF_SPACE else ".")
 SESSIONS_DIR = DATA_ROOT / "chat_sessions"
+# Shared persistence requires external access control and a trusted single user.
+# Keep disabled until authenticated ownership checks exist for multi-user hosting.
+ENABLE_SESSION_HISTORY = os.getenv("RAG_ENABLE_SESSION_HISTORY", "false").lower() == "true"
+
+def _session_path(session_id: str) -> Path:
+    # Reject absolute paths, separators, traversal, and non-canonical UUID spellings.
+    parsed = uuid.UUID(session_id)
+    if str(parsed) != session_id:
+        raise ValueError("Invalid session ID")
+    path = SESSIONS_DIR / f"{session_id}.json"
+    if path.resolve().parent != SESSIONS_DIR.resolve():
+        raise ValueError("Session path escapes the session directory")
+    return path
+
 
 FAISS_INDEX_PATH = str(DATA_ROOT / "faiss.index")
 BM25_CACHE_PATH  = str(DATA_ROOT / "bm25_cache.pkl")
@@ -518,13 +532,19 @@ class RAGEngine:
     # ── Session management ────────────────────────────────────────────────────
 
     def list_sessions(self) -> list[dict]:
+        if not ENABLE_SESSION_HISTORY:
+            return []
         sessions = []
         try:
             for path in sorted(SESSIONS_DIR.glob("*.json"),
                                 key=lambda p: p.stat().st_mtime, reverse=True)[:20]:
                 try:
+                    if _session_path(path.stem) != path:
+                        continue
                     with open(path) as f:
                         s = json.load(f)
+                    if not isinstance(s, dict) or s.get("id") != path.stem:
+                        continue
                     sessions.append({
                         "id": s["id"],
                         "title": s.get("title", "Untitled"),
@@ -538,11 +558,21 @@ class RAGEngine:
         return sessions
 
     def load_session(self, session_id: str) -> ChatSession | None:
-        path = SESSIONS_DIR / f"{session_id}.json"
-        if not path.exists():
+        if not ENABLE_SESSION_HISTORY:
             return None
-        with open(path) as f:
-            data = json.load(f)
+        try:
+            path = _session_path(session_id)
+        except (ValueError, TypeError, AttributeError):
+            return None
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return None
+        if not isinstance(data, dict) or data.get("id") != session_id:
+            return None
+        if not isinstance(data.get("messages", []), list):
+            return None
         return ChatSession(
             id=data["id"],
             title=data.get("title", "Untitled"),
@@ -552,8 +582,10 @@ class RAGEngine:
         )
 
     def save_session(self, session: ChatSession) -> None:
+        if not ENABLE_SESSION_HISTORY:
+            return
+        path = _session_path(session.id)
         session.updated = datetime.utcnow().isoformat()
-        path = SESSIONS_DIR / f"{session.id}.json"
         with open(path, "w") as f:
             json.dump({
                 "id": session.id,

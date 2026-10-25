@@ -4,7 +4,7 @@ Streamlit RAG Bot — Agentic UI with persistent chat sessions
 
 import streamlit as st
 from datetime import datetime
-from rag_engine import RAGEngine, ChatSession
+from rag_engine import RAGEngine, ChatSession, ENABLE_SESSION_HISTORY
 
 st.set_page_config(
     page_title="Newsletter RAG Bot",
@@ -43,7 +43,7 @@ if "last_hits" not in st.session_state:
     st.session_state.last_hits = []
 
 # Load shared session from URL param (runs once per browser session)
-if "url_session_checked" not in st.session_state:
+if ENABLE_SESSION_HISTORY and "url_session_checked" not in st.session_state:
     st.session_state.url_session_checked = True
     shared_id = st.query_params.get("session")
     if shared_id:
@@ -125,7 +125,7 @@ with st.sidebar:
     st.divider()
 
     # Share current chat
-    if st.button("📤 Share this chat", use_container_width=True):
+    if ENABLE_SESSION_HISTORY and st.button("📤 Share this chat", use_container_width=True):
         session = st.session_state.session
         engine.save_session(session)
         st.query_params["session"] = session.id

@@ -148,7 +148,7 @@ User Question
 | **RRF** | Reciprocal Rank Fusion — merges two ranked lists | Robust fusion without needing score normalisation |
 | **Cross-Encoder Rerank** | Scores every (query, chunk) pair directly | More precise than cosine similarity alone |
 | **Agentic Query Classification** | Routes each question to the right retrieval strategy | Comparative questions need different handling than factual ones |
-| **Persistent Sessions** | Every conversation saved to disk | Survives app restarts; shareable via URL |
+| **Persistent Sessions** | Optional disk history, disabled by default | Trusted single-user deployments may explicitly enable it |
 
 ---
 
@@ -313,3 +313,21 @@ newsletter-rag-bot/
 - [BAAI/bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) — embedding model
 - [DeepSeek](https://www.deepseek.com/) — LLM for generation
 - [HuggingFace Spaces](https://huggingface.co/spaces) — hosting
+
+## Security defaults and migration
+
+Both upload scripts require the destination dataset to be verified private immediately before each upload. New datasets created by `export_to_hf.py` default to private. An existing public dataset is rejected; changing source code does not change an existing dataset's visibility or remove earlier copies. Review dataset access in Hugging Face before another export. Metadata indices also contain article text.
+
+Disk chat listing, loading, saving, and URL sharing are disabled by default. Current conversation state stays within the current Streamlit browser session. Existing server-side chat files are left in place but are not exposed through these methods by default. Set `RAG_ENABLE_SESSION_HISTORY=true` only behind a verified, trusted single-user access boundary. This setting restores shared history; it does not add authentication, per-user isolation, or revocable share grants.
+
+Enabled history accepts canonical UUID session IDs and requires the stored JSON ID to match its filename. Traversal, absolute paths, alternative UUID spellings, mismatched IDs, malformed JSON, and session symlinks escaping the session directory are rejected.
+
+These changes need deployment to take effect in a running Space. Hosting access controls, API spending limits, exposed credentials, and prior dataset visibility still require separate review. The application loads pickle index artifacts, so the configured dataset and caches must remain trusted; this patch does not replace pickle serialization.
+
+Offline boundary tests use synthetic data and no model downloads or subscriber content:
+
+```bash
+python -m unittest discover -s tests -p 'test_security_boundaries.py' -v
+```
+
+The tests execute the actual persistence methods and upload call paths in isolation with stub service clients. Full Streamlit or hosted deployment integration is not covered.

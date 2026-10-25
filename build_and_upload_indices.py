@@ -12,6 +12,7 @@ import pandas as pd
 from pathlib import Path
 from dotenv import load_dotenv
 from huggingface_hub import HfApi
+from hf_privacy import require_private_dataset
 
 load_dotenv()
 
@@ -72,6 +73,7 @@ for local, remote in [
     (meta_path,  "indices/metadata.pkl"),
 ]:
     print(f"Uploading {local.name} → {DATASET_REPO}/{remote} ...")
+    require_private_dataset(api, DATASET_REPO)
     api.upload_file(
         path_or_fileobj=str(local),
         path_in_repo=remote,

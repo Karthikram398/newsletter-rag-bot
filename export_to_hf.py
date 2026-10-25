@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 from huggingface_hub import HfApi
+from hf_privacy import require_private_dataset
 
 load_dotenv()
 
@@ -119,11 +120,12 @@ def upload_to_hf(parquet_path):
     api.create_repo(
         repo_id=HF_DATASET_REPO,
         repo_type="dataset",
-        private=False,
+        private=True,
         exist_ok=True,
     )
     print("Dataset repo ready.")
 
+    require_private_dataset(api, HF_DATASET_REPO)
     api.upload_file(
         path_or_fileobj=parquet_path,
         path_in_repo="embeddings.parquet",
